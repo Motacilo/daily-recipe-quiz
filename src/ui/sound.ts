@@ -1,6 +1,6 @@
-import correctUrl from '../../assets/image/クイズ正解1.mp3';
-import incorrectUrl from '../../assets/image/クイズ不正解1.mp3';
-import buttonUrl from '../../assets/image/決定ボタンを押す3.mp3';
+import correctUrl from '../../assets/se/クイズ正解1.mp3';
+import incorrectUrl from '../../assets/se/クイズ不正解1.mp3';
+import buttonUrl from '../../assets/se/決定ボタンを押す3.mp3';
 
 /** correct: 正解 / incorrect: 不正解（おしいも含む） / button: ボタンを押したとき（回答の送信は除く） */
 export type SoundKind = 'correct' | 'incorrect' | 'button';
