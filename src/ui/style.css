@@ -79,7 +79,9 @@ body {
 
 .guesses { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 4px; }
 .guess { padding: 6px 12px; border-radius: 8px; background: var(--ng-bg); }
-.guess.close { color: var(--close); }
+.guess.close, .guess.partial { color: var(--close); }
+.name-mask { margin: 0 0 8px; }
+.name-chars { font-size: 1.25rem; letter-spacing: 0.15em; font-weight: 700; }
 .guess.correct { background: var(--ok-bg); color: var(--ok); font-weight: 700; }
 .guess small { margin-left: 6px; }
 

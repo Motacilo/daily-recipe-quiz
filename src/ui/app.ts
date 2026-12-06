@@ -12,6 +12,7 @@ import {
   type GameRecord,
   type SubmitOutcome,
 } from '../core/game';
+import { maskedName } from '../core/reveal';
 import type { Question } from '../core/types';
 import { h } from './dom';
 import { playSound, type SoundKind } from './sound';
@@ -55,6 +56,7 @@ const formatCountdown = (ms: number): string => {
 
 const NOTICES: Partial<Record<SubmitOutcome, string>> = {
   close: 'おしい！ 同じジャンルの別の料理です。穴が1つ埋まりました。',
+  partial: 'いい線です！ 名前の一部が合っていて、その文字が開きました。穴も1つ埋まりました。',
   wrong: 'ちがいます。穴が1つ埋まりました。',
   duplicate: 'その答えはもう入力しています。',
   empty: '料理名を入力してください。',
@@ -196,14 +198,21 @@ export function mount(root: HTMLElement, questions: readonly Question[], options
       view.append(h('ul', { class: 'guesses', 'aria-label': '回答の履歴' },
         ...record.entries.map((e) =>
           h('li', { class: `guess ${e.verdict}` },
-            e.verdict === 'correct' ? '⭕ ' : e.verdict === 'close' ? '🔶 ' : '❌ ',
+            e.verdict === 'correct' ? '⭕ ' : e.verdict === 'close' ? '🔶 ' : e.verdict === 'partial' ? '🔸 ' : '❌ ',
             e.text,
-            e.verdict === 'close' ? h('small', {}, '（おしい）') : null,
+            e.verdict === 'close' ? h('small', {}, '（おしい）') : e.verdict === 'partial' ? h('small', {}, '（一部一致）') : null,
           )),
       ));
     }
 
-    if (!finished) view.append(guessForm(q, slot, record));
+    if (!finished) {
+      const name = maskedName(q, record.entries);
+      view.append(h('p', { class: 'name-mask', 'aria-label': '料理名のよみ' },
+        h('span', { class: 'name-label' }, '料理名（ひらがな） '),
+        h('span', { class: 'name-chars' }, name),
+        h('small', {}, `（${[...name].length}文字）`)));
+      view.append(guessForm(q, slot, record));
+    }
     return view;
   }
 
@@ -253,7 +262,7 @@ export function mount(root: HTMLElement, questions: readonly Question[], options
         if (next !== record) saveRecord(slot.key, next);
         // 回答の音は、正解か不正解（おしいも含む）のときだけ。ボタンの音は回答では鳴らさない。
         if (outcome === 'correct') sound('correct');
-        else if (outcome === 'close' || outcome === 'wrong') sound('incorrect');
+        else if (outcome === 'close' || outcome === 'wrong' || outcome === 'partial') sound('incorrect');
         notice = NOTICES[outcome] ?? '';
         render();
       },

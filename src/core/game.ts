@@ -1,5 +1,6 @@
 import { judge } from './judge';
 import { looseKey } from './normalize';
+import { matchedPositions, openedMask } from './reveal';
 import type { Question } from './types';
 
 /** 回答できる回数。得点（1回目の正解 = 6点）の幅にもなる。 */
@@ -7,7 +8,7 @@ export const MAX_STAGE = 6;
 
 export interface GuessEntry {
   text: string;
-  verdict: 'correct' | 'close' | 'wrong';
+  verdict: 'correct' | 'close' | 'wrong' | 'partial';
 }
 
 /** 1日ぶんの記録。回答の履歴だけを持ち、他の状態はここから導く。 */
@@ -36,7 +37,7 @@ export const scoreOf = (r: GameRecord): number => (isSolved(r) ? MAX_STAGE + 1 -
 export const remainingGuesses = (r: GameRecord): number =>
   isFinished(r) ? 0 : MAX_STAGE - r.entries.length;
 
-export type SubmitOutcome = 'correct' | 'close' | 'wrong' | 'empty' | 'duplicate' | 'finished';
+export type SubmitOutcome = 'correct' | 'close' | 'wrong' | 'partial' | 'empty' | 'duplicate' | 'finished';
 
 /**
  * 回答を1つ受け付ける。
@@ -52,6 +53,14 @@ export function submitGuess(
   if (verdict === 'empty') return { record, outcome: 'empty' };
   const key = looseKey(input);
   if (record.entries.some((e) => looseKey(e.text) === key)) return { record, outcome: 'duplicate' };
-  const entry: GuessEntry = { text: input.trim(), verdict };
-  return { record: { ...record, entries: [...record.entries, entry] }, outcome: verdict };
+  let v: GuessEntry['verdict'] = verdict;
+  const text = input.trim();
+  if (v !== 'correct') {
+    // 名前の一部が合っていれば、その分を開ける。全部開いたら正解にする。
+    const probe: GuessEntry[] = [...record.entries, { text, verdict: v }];
+    if (openedMask(q, probe).every(Boolean)) v = 'correct';
+    else if (v === 'wrong' && matchedPositions(q, text).size > 0) v = 'partial';
+  }
+  const entry: GuessEntry = { text, verdict: v };
+  return { record: { ...record, entries: [...record.entries, entry] }, outcome: v };
 }
